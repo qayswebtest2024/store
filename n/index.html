@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مخابز الراية - طلب عبر الإنترنت</title>
+    <link rel="icon" type="image/x-icon" href="https://i.postimg.cc/2Sr4NfTj/465798-png5757.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- إضافة Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- الهيدر المعدل -->
+    <header>
+        <div class="logo">
+            <i class="fas fa-bread-slice"></i>
+            <h1>مخابز الراية</h1>
+        </div>
+        <div class="header-actions">
+            <button class="track-order-btn" id="track-order-btn">
+                <i class="fas fa-truck"></i>
+                تتبع الطلب
+            </button>
+            <div class="contact-info">
+                <p><i class="fas fa-phone"></i> 0797766055</p>
+            </div>
+        </div>
+    </header>
+    
+    <!-- شريط التصنيفات الثابت -->
+    <div class="sticky-categories">
+        <div class="categories-filter" id="categories-filter">
+            <!-- سيتم ملء هذا القسم بالتصنيفات من قاعدة البيانات -->
+        </div>
+    </div>
+    
+    <!-- زر السلة العائم -->
+    <div class="floating-cart" id="floating-cart">
+        <span class="cart-count" id="floating-cart-count">0</span>
+        <i class="fas fa-shopping-cart"></i>
+    </div>
+    
+    <!-- زر التمرير للأعلى -->
+    <button class="scroll-to-top" id="scroll-to-top">
+        <i class="fas fa-chevron-up"></i>
+    </button>
+    
+    <!-- زر إتمام الطلب الثابت -->
+    <button class="sticky-checkout-btn" id="sticky-checkout-btn" style="display: none;">
+        <i class="fas fa-shopping-bag"></i>
+        إتمام الطلب (<span id="sticky-cart-total">0.00</span> د.أ)
+    </button>
+    
+    <!-- منطقة عرض المنتجات -->
+    <div class="products-container">
+        <h2 class="section-title">منتجاتنا الشهية</h2>
+        
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>جاري تحميل المنتجات...</p>
+        </div>
+        
+        <!-- هيكل عظمي للتحميل -->
+        <div class="skeleton-grid" id="skeleton-grid">
+            <!-- سيتم ملء هذا القسم بهياكل عظمية أثناء التحميل -->
+        </div>
+        
+        <div class="products-grid" id="products-grid">
+            <!-- سيتم ملء هذا القسم بالمنتجات باستخدام JavaScript -->
+        </div>
+    </div>
+    
+    <!-- سلة التسوق -->
+    <aside class="cart-sidebar" id="cart-sidebar">
+        <div class="cart-header">
+            <h3>سلة التسوق</h3>
+            <button class="cart-close" id="cart-close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="cart-content">
+            <div class="cart-items" id="cart-items">
+                <!-- سيتم ملء هذا القسم بالمنتجات المضافة -->
+            </div>
+            
+            <!-- قسم المنتجات المقترحة - تم التعديل -->
+            <div class="suggested-products" id="suggested-products">
+                <h3 class="suggested-title">منتجات قد تعجبك</h3>
+                <div class="suggested-carousel">
+                    <div class="suggested-carousel-container" id="suggested-carousel">
+                        <!-- سيتم ملء هذا القسم بالمنتجات المقترحة -->
+                    </div>
+                    <div class="carousel-nav">
+                        <button class="carousel-nav-btn" id="carousel-prev">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                        <button class="carousel-nav-btn" id="carousel-next">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="cart-footer">
+            <div class="cart-total">
+                الإجمالي: <span id="cart-total-price">0.00</span> د.أ
+            </div>
+            <button class="checkout-btn" id="checkout-btn">إتمام الطلب</button>
+        </div>
+    </aside>
+    
+    <!-- نافذة تفاصيل المنتج -->
+    <div class="product-modal" id="product-modal">
+        <div class="modal-content">
+            <button class="modal-close">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="modal-body" id="modal-body">
+                <!-- سيتم ملء هذا القسم بالتفاصيل باستخدام JavaScript -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- نافذة إتمام الطلب -->
+    <div class="checkout-modal" id="checkout-modal">
+        <div class="checkout-content">
+            <button class="checkout-close" id="checkout-close">
+                <i class="fas fa-times"></i>
+            </button>
+            <h2 class="checkout-title">إتمام الطلب</h2>
+            
+            <!-- مؤشر التقدم -->
+            <div class="checkout-progress" id="checkout-progress">
+                <div class="progress-step active" data-step="customer-info">
+                    <div class="progress-step-icon">1</div>
+                    <div class="progress-step-label">المعلومات</div>
+                </div>
+                <div class="progress-step" data-step="delivery-info">
+                    <div class="progress-step-icon">2</div>
+                    <div class="progress-step-label">العنوان</div>
+                </div>
+                <div class="progress-step" data-step="order-review">
+                    <div class="progress-step-icon">3</div>
+                    <div class="progress-step-label">المراجعة</div>
+                </div>
+                <div class="checkout-progress-bar" id="progress-bar"></div>
+            </div>
+            
+            <form id="checkout-form">
+                <!-- معلومات العميل -->
+                <div class="tab-content active" id="customer-info-tab">
+                    <div class="form-group">
+                        <label for="customer-name">الاسم الكامل *</label>
+                        <input type="text" id="customer-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="customer-phone">رقم الهاتف *</label>
+                        <input type="tel" id="customer-phone" required>
+                        <span class="form-hint">سيستخدم هذا الرقم للتواصل بخصوص طلبك</span>
+                    </div>
+                    
+                    <div class="tab-navigation">
+                        <button type="button" class="tab-btn next" data-next="delivery-info">
+                            التالي <i class="fas fa-arrow-left"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- معلومات التوصيل -->
+                <div class="tab-content" id="delivery-info-tab">
+                    <div class="form-group">
+                        <label for="customer-area">المنطقة *</label>
+                        <select id="customer-area" required>
+                            <option value="">اختر المنطقة</option>
+                            <option value="صويلح">صويلح</option>
+                            <option value="دابوق">دابوق</option>
+                            <option value="خلدا">خلدا</option>
+                            <option value="تلاع العلي">تلاع العلي</option>
+                            <option value="ام السماق">ام السماق</option>
+                            <option value="الكمالية">الكمالية</option>
+                            <option value="المدينة الطبية">المدينة الطبية</option>
+                            <option value="شارع الجامعة">شارع الجامعة</option>
+                            <option value="دوار الواحة">دوار الواحة</option>
+                            <option value="حدائق الحسين">حدائق الحسين</option>
+                            <option value="ضاحية الرشيد"> ضاحية الرشيد</option>
+                            <option value="ضاحية الروضة">ضاحية الروضة</option>
+                            <option value="الجبيهة">الجبيهة</option>
+                            <option value="الجاردنز">الجاردنز</option>
+                            <option value="صافوط">صافوط</option>
+                            <option value="الرابية">الرابية</option>
+                            <option value="الدوار السابع">الدوار السابع</option>
+                            <option value="الدوار الثامن">الدوار الثامن</option>
+                            <option value="البيادر">البيادر</option>
+                            <option value="الجندويل">الجندويل</option>
+                            <option value="الكرسي">الكرسي</option>
+                            <option value="الشميساني">الشميساني</option>
+                            <option value="الامير راشد">الامير راشد</option>
+                            <option value="بدر الجديدة">بدر الجديدة</option>
+                            <option value="الدوار الرابع">الدوار الرابع</option>
+                            <option value="الدوار الخامس">الدوار الخامس</option>
+                            <option value="الدوار السادس">الدوار السادس</option>
+                            <option value="حي المنصور">حي المنصور</option>
+                            <option value="الصويفية">الصويفية</option>
+                            <option value="ام اذينة">ام اذينة</option>
+                            <option value="الفحيص">الفحيص</option>
+                            <option value="ماحص">ماحص</option>
+                            <option value="الدوار الثالث">الدوار الثالث</option>
+                            <option value="وادي صقرة">وادي صقرة</option>
+                            <option value="العبدلي">العبدلي</option>
+                            <option value="عبدون">عبدون</option>
+                            <option value="دير غبار">دير غبار</option>
+                            <option value="شفا بدران">شفا بدران</option>
+                            <option value="ابو نصير">ابو نصير</option>
+                            <option value="ضاحية النخيل">ضاحية النخيل</option>
+                            <option value="الظهير">الظهير</option>
+                            <option value="عين الباشا">عين الباشا</option>
+                            <option value="عرجان">عرجان</option>
+                            <option value="المدينة الرياضية">المدينة الرياضية</option>
+                            <option value="مرج الحمام">مرج الحمام</option>
+                            <option value="الدوار الثاني">الدوار الثاني</option>
+                            <option value="الدوار الاول">الدوار الاول</option>
+                            <option value="جبل الحسين">جبل الحسين</option>
+                            <option value="ضاحية الاقصى">ضاحية الاقصى</option>
+                            <option value="ضاحية الياسمين">ضاحية الياسمين</option>
+                            <option value="الهاشمي الشمالي">الهاشمي الشمالي</option>
+                            <option value="جبل النزهة">جبل النزهة</option>
+                            <option value="ابوعليا">ابوعليا</option>
+                            <option value="طبربور">طبربور</option>
+                            <option value="ضاحية الاميرحسن">ضاحية الاميرحسن</option>
+                            <option value="جبل النصر">جبل النصر</option>
+                            <option value="عدن">عدن</option>
+                            <option value="حي نزال">حي نزال</option>
+                            <option value="جبل الأخضر">جبل الأخضر</option>
+                            <option value="المقابلين">المقابلين</option>
+                            <option value="جبل الزهور">جبل الزهور</option>
+                            <option value="البنيات">البنيات</option>
+                            <option value="عراق الأمير">عراق الأمير</option>
+                            <option value="ضاحية الحاج حسن">ضاحية الحاج حسن</option>
+                            <option value="شارع الحرية">شارع الحرية</option>
+                            <option value="المنارة">المنارة</option>
+                            <option value="ام النواره">ام النواره</option>
+                            <option value="الوحدات">الوحدات</option>
+                            <option value="أبو علندا">أبو علندا</option>
+                            <option value="جاوا">جاوا</option>
+                            <option value="الجويدة">الجويدة</option>
+                            <option value="خريبة السوق">خريبة السوق</option>
+                            <option value="ماركا الشمالية">ماركا الشمالية</option>
+                            <option value="ماركا الجنوبية">ماركا الجنوبية</option>
+                            <option value="القويسمة">القويسمة</option>
+                            <option value="جبل الشمالي">جبل الشمالي</option>
+                            <option value="الرصيفة">الرصيفة</option>
+                        </select>
+                        <span class="form-hint">اختر منطقتك لحساب سعر التوصيل</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>تحديد الموقع على الخريطة (اختياري)</label>
+                        <div class="map-container">
+                            <div id="location-map"></div>
+                            <button class="locate-me-btn" id="locate-me-btn" title="تحديد موقعي الحالي">
+                                <i class="fas fa-location-arrow"></i>
+                            </button>
+                        </div>
+                        <div class="map-actions">
+                            <button type="button" class="map-btn save" id="save-location-btn">حفظ الموقع</button>
+                            <button type="button" class="map-btn cancel" id="reset-location-btn">إعادة تعيين</button>
+                        </div>
+                        <input type="hidden" id="customer-lat">
+                        <input type="hidden" id="customer-lng">
+                        <span class="form-hint">اضغط على الخريطة لتحديد موقعك بدقة</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="customer-notes">ملاحظات إضافية (اختياري)</label>
+                        <textarea id="customer-notes" placeholder="ملاحظات حول الطلب أو وقت التوصيل..."></textarea>
+                    </div>
+                    
+                    <div class="tab-navigation">
+                        <button type="button" class="tab-btn prev" data-prev="customer-info">
+                            <i class="fas fa-arrow-right"></i> السابق
+                        </button>
+                        <button type="button" class="tab-btn next" data-next="order-review">
+                            التالي <i class="fas fa-arrow-left"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- مراجعة الطلب -->
+                <div class="tab-content" id="order-review-tab">
+                    <div class="order-summary">
+                        <h3 class="order-summary-title">ملخص الطلب</h3>
+                        <div class="order-items" id="order-items">
+                            <!-- سيتم ملء هذا القسم بمنتجات الطلب -->
+                        </div>
+                        <div class="order-total">
+                            <span>الإجمالي:</span>
+                            <span id="order-total-price">0.00 د.أ</span>
+                        </div>
+                        <div class="order-final-total">
+                            <span>المجموع النهائي:</span>
+                            <span id="order-final-price">0.00 د.أ</span>
+                        </div>
+                    </div>
+                    
+                    <div class="tab-navigation">
+                        <button type="button" class="tab-btn prev" data-prev="delivery-info">
+                            <i class="fas fa-arrow-right"></i> السابق
+                        </button>
+                        <button type="submit" class="submit-order-btn" id="submit-order-btn">
+                            <i class="fas fa-check-circle"></i> تأكيد الطلب
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- نافذة تتبع الطلب -->
+    <div class="track-order-modal" id="track-order-modal">
+        <div class="track-order-content">
+            <button class="track-order-close" id="track-order-close">
+                <i class="fas fa-times"></i>
+            </button>
+            <h2 class="track-order-title">تتبع حالة الطلب</h2>
+            
+            <div class="track-order-form">
+                <input type="text" class="track-order-input" id="track-order-input" placeholder="أدخل رقم الطلب">
+                <button class="track-order-btn" id="track-order-submit-btn">تتبع الطلب</button>
+            </div>
+            
+            <div class="order-status" id="order-status">
+                <div class="status-header">
+                    <div class="status-order-number">رقم الطلب: <span id="status-order-number"></span></div>
+                    <div class="status-date" id="status-date"></div>
+                </div>
+                
+                <div class="status-timeline" id="status-timeline">
+                    <!-- سيتم ملء هذا القسم ديناميكيًا بناءً على حالة الطلب -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- شاشة الشكر بعد إتمام الطلب -->
+    <div class="checkout-modal" id="thank-you-screen">
+        <div class="checkout-content">
+            <div class="thank-you-screen">
+                <div class="thank-you-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h2 class="thank-you-title">شكراً لطلبك!</h2>
+                <p class="thank-you-message">
+                    تم استلام طلبك بنجاح وسيتم توصيله في أقرب وقت ممكن.<br>
+                    رقم طلبك: <span id="order-number"></span>
+                </p>
+                <button class="thank-you-btn" id="thank-you-btn">موافق</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- منطقة إشعارات Toast -->
+    <div id="toast-container" class="toast-container"></div>
+    
+    <!-- الفوتر -->
+    <footer>
+        <div class="footer-content">
+            <p> جميع الحقوق محفوظة © 2025 |مخابز الراية </p>
+        </div>
+    </footer>
+
+    <!-- إضافة Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <!-- إضافة Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script src="main.js" defer></script>
+</body>
+</html>
